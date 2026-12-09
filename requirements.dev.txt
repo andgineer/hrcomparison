@@ -138,7 +138,7 @@ six==1.17.0
     # via
     #   -r requirements.txt
     #   python-dateutil
-toml==0.10.2
+tomli-w==1.2.0
     # via -r requirements.dev.in
 tomlkit==0.15.1
     # via hatchling
