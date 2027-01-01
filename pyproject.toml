@@ -11,7 +11,7 @@ name = "hrcomparison"
 dynamic = [
     "version",
 ]
-description = "Tool for comparing heart rate data from multiple devices"
+description = "Compare heart rate charts from different devices or different workouts"
 keywords = [
     "heart-rate",
     "hr",
@@ -22,6 +22,8 @@ keywords = [
     "polar",
     "suunto",
     "comparison",
+    "chart",
+    "workout",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",

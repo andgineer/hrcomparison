@@ -1,9 +1,13 @@
 [![Build Status](https://github.com/andgineer/hrcomparison/workflows/ci/badge.svg)](https://github.com/andgineer/hrcomparison/actions)
 [![Coverage](https://raw.githubusercontent.com/andgineer/hrcomparison/python-coverage-comment-action-data/badge.svg)](https://htmlpreview.github.io/?https://github.com/andgineer/hrcomparison/blob/python-coverage-comment-action-data/htmlcov/index.html)
-# Heart Rate Monitor Comparison Tool
+# Compare heart rate charts from different devices or different workouts
 
-Compare heart rate readings from multiple devices by plotting data from TCX, GPX, or FIT files.
-Perfect for validating heart rate monitor accuracy or comparing different devices worn simultaneously.
+Plot heart rate from TCX, GPX, or FIT files on one chart to compare:
+
+- **The same workout on several devices**: check how accurate a heart rate monitor is against
+  another one worn at the same time. The chart shows clock time, so the recordings line up.
+- **Different workouts**: see how your heart rate differed between workouts from different days.
+  Add `-a` to start every chart at 00:00.
 
 See example in the [Article comparing heart rate monitors (Garmin vs Coospo vs Scosche)](https://sorokin.engineer/posts/en/heart_rates_sensor_garmin_vs_coospo_vs_scosche)
 
@@ -52,7 +56,7 @@ hrcomparison --help
 
 Usage: hrcomparison [OPTIONS] [FOLDER]
 
-  Create comparison chart with plots from files in the `folder`.
+  Compare heart rate charts from different devices or different workouts.
 
   FOLDER Folder with data files (.tcx, .gpx, or .fit). By default, current
   folder is used.
@@ -62,6 +66,8 @@ Options:
                      all files will be used.
   -o, --output TEXT  Output file name without extension. If not specified,
                      chart will be shown.
+  -a, --align-start  Start every chart at 00:00 to compare workouts from
+                     different times.
   --help             Show this message and exit.
 ```
 
@@ -75,6 +81,11 @@ hrcomparison tests/resources -p 2018
 Save chart as `my_comparison.svg` in the current folder from all files in it:
 ```bash
 hrcomparison -o my_comparison
+```
+
+Compare different workouts from `my_workouts` folder, each starting at 00:00:
+```bash
+hrcomparison my_workouts -a
 ```
 
 ## Coverage report

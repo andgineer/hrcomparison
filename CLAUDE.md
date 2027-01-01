@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Python tool for comparing heart rate data from multiple devices by plotting data from TCX, GPX, or FIT files. The tool helps validate heart rate monitor accuracy by comparing different devices worn simultaneously.
+Compare heart rate charts from different devices or different workouts. This Python tool plots heart rate from TCX, GPX, or FIT files on one chart, either to check devices worn simultaneously against each other or to compare workouts from different times.
 
 ## Architecture
 

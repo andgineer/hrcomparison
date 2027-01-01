@@ -1,4 +1,4 @@
-"""HR Comparison package for comparing heart rate data from multiple devices."""
+"""Compare heart rate charts from different devices or different workouts."""
 
 from .__about__ import __version__
 

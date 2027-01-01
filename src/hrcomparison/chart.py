@@ -69,7 +69,7 @@ def plot_times(times: list[datetime], utc_offset: timedelta, align_start: bool) 
     help="Start every chart at 00:00 to compare workouts from different times.",
 )
 def compare_chart(folder: Path, prefix: str, output: str | None, align_start: bool) -> None:
-    """Create comparison chart with plots from files in the `folder`.
+    """Compare heart rate charts from different devices or different workouts.
 
     FOLDER Folder with data files (.tcx, .gpx, or .fit). By default, current folder is used.
     """
