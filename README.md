@@ -54,14 +54,15 @@ Usage: hrcomparison [OPTIONS] [FOLDER]
 
   Create comparison chart with plots from files in the `folder`.
 
-  FOLDER Folder with data files (.tcx, .gpx, or .fit). By default, current folder is used.
+  FOLDER Folder with data files (.tcx, .gpx, or .fit). By default, current
+  folder is used.
 
 Options:
-  -p, --prefix TEXT      Prefix to filter files in the FOLDER. If not
-                         specified, all files will be used.
-  -o, --output FILENAME  Output file name without extension. If not specified,
-                         chart will be shown.
-  --help                 Show this message and exit.
+  -p, --prefix TEXT  Prefix to filter files in the FOLDER. If not specified,
+                     all files will be used.
+  -o, --output TEXT  Output file name without extension. If not specified,
+                     chart will be shown.
+  --help             Show this message and exit.
 ```
 
 ### Examples
@@ -71,7 +72,7 @@ Show chart on screen from files with names starting with `2018` in `tests/resour
 hrcomparison tests/resources -p 2018
 ```
 
-Save chart as PNG file from all files in current folder:
+Save chart as `my_comparison.svg` in the current folder from all files in it:
 ```bash
 hrcomparison -o my_comparison
 ```

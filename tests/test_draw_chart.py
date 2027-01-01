@@ -1,5 +1,6 @@
 import traceback
 from datetime import datetime
+from pathlib import Path
 
 import matplotlib
 
@@ -7,11 +8,19 @@ matplotlib.use("Agg")  # Must be before importing matplotlib.pyplot or pylab!
 import os
 from unittest.mock import Mock
 
+import matplotlib.pyplot as plt
+import pytest
 from click.testing import CliRunner
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from hrcomparison import chart
+
+
+@pytest.fixture
+def real_figures():
+    yield
+    plt.close("all")
 
 
 def test_compare_chart(mocker):
@@ -202,3 +211,19 @@ def test_compare_chart_mixed_formats(mocker):
 
     assert result.exit_code == 0
     assert get_parser_mock.call_count == 3  # Should try to parse all three files
+
+
+def test_output_is_saved_as_svg_in_the_folder(tmp_path, tcx_file, real_figures, monkeypatch):
+    folder = tmp_path / "workouts"
+    folder.mkdir()
+    workout = folder / "ski.tcx"
+    workout.write_bytes(Path(tcx_file).read_bytes())
+
+    monkeypatch.chdir(tmp_path)
+
+    result = CliRunner().invoke(chart.compare_chart, [str(folder), "-o", "my"])
+
+    assert result.exit_code == 0, result.output
+    assert list(tmp_path.iterdir()) == [folder]
+    assert sorted(f.name for f in folder.iterdir()) == ["my.svg", "ski.tcx"]
+    assert "<svg" in (folder / "my.svg").read_text(encoding="utf-8")

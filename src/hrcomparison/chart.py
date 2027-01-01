@@ -51,7 +51,7 @@ def get_activity_files(folder: str, prefix: str = "") -> list[str]:
     "--output",
     "-o",
     "output",
-    type=click.File("wb"),
+    type=str,
     default=None,
     help="Output file name without extension. If not specified, chart will be shown.",
 )
