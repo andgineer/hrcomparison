@@ -1,6 +1,6 @@
 import os.path
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import click
@@ -34,6 +34,12 @@ def get_activity_files(folder: str, prefix: str = "") -> list[str]:
     ]
 
 
+def plot_times(times: list[datetime], utc_offset: timedelta, align_start: bool) -> list[float]:
+    if align_start:
+        return [date2num(datetime(1970, 1, 1) + (t - times[0])) for t in times]  # type: ignore
+    return [date2num(t + utc_offset) for t in times]  # type: ignore
+
+
 @click.command()
 @click.argument(
     "folder",
@@ -55,7 +61,14 @@ def get_activity_files(folder: str, prefix: str = "") -> list[str]:
     default=None,
     help="Output file name without extension. If not specified, chart will be shown.",
 )
-def compare_chart(folder: Path, prefix: str, output: str | None) -> None:
+@click.option(
+    "--align-start",
+    "-a",
+    "align_start",
+    is_flag=True,
+    help="Start every chart at 00:00 to compare workouts from different times.",
+)
+def compare_chart(folder: Path, prefix: str, output: str | None, align_start: bool) -> None:
     """Create comparison chart with plots from files in the `folder`.
 
     FOLDER Folder with data files (.tcx, .gpx, or .fit). By default, current folder is used.
@@ -67,6 +80,7 @@ def compare_chart(folder: Path, prefix: str, output: str | None) -> None:
         now_timestamp,
         UTC,
     ).replace(tzinfo=None)
+    ax.xaxis_date()
     ax.xaxis.set_major_formatter(DateFormatter("%H:%M"))  # type: ignore
 
     # Get list of activity files
@@ -84,15 +98,22 @@ def compare_chart(folder: Path, prefix: str, output: str | None) -> None:
         if data is None:
             continue
 
-        # Convert datetime objects to numbers matplotlib can plot
-        adjusted_times = [date2num(t + utc_offset) for t in data.time_values]  # type: ignore
+        # GPX allows points without a timestamp
+        points = [
+            (t, hr) for t, hr in zip(data.time_values, data.hr_values, strict=True) if t is not None
+        ]
+        if not points:
+            print(f"No data with timestamps in {filepath}")
+            continue
+        times = [t for t, _ in points]
+        hr_values = [hr for _, hr in points]
 
         # Extract sensor name from filename
         filename = os.path.basename(filepath)
         sensor = filename[len(prefix) :].split(".")[0]
 
         # Plot the data
-        ax.plot(adjusted_times, data.hr_values, label=sensor)
+        ax.plot(plot_times(times, utc_offset, align_start), hr_values, label=sensor)
 
     # Configure plot
     ax.grid(True)
@@ -104,7 +125,7 @@ def compare_chart(folder: Path, prefix: str, output: str | None) -> None:
         legend()
 
     ax.set_ylabel("Heart Rate (bpm)")
-    ax.set_xlabel("Time")
+    ax.set_xlabel("Time from start" if align_start else "Time")
 
     # Handle output
     if output:
