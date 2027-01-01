@@ -1,6 +1,8 @@
 [build-system]
 requires = [
-    "hatchling",
+    "hatchling==1.27.0",
+    "hatch-vcs==0.5.0",
+    "setuptools-scm==10.3.4",
 ]
 build-backend = "hatchling.build"
 
@@ -54,7 +56,17 @@ hrcomparison = "hrcomparison.chart:compare_chart"
 line-length = 99
 
 [tool.hatch.version]
-path = "src/hrcomparison/__about__.py"
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+version_scheme = "only-version"
+local_scheme = "node-and-date"
+# Source archives have no Git data; a release build is checked against its tag.
+fallback_version = "0.0.0"
+git_describe_command = [
+    "git", "describe", "--dirty", "--tags", "--long", "--abbrev=7",
+    "--match", "v[0-9]*.[0-9]*.[0-9]*",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = [

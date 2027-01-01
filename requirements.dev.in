@@ -4,6 +4,7 @@
 pytest
 pytest-mock
 pytest-cov
+pyyaml
 coveralls
 
 # lint

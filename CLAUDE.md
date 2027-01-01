@@ -38,10 +38,17 @@ All parsers implement the same interface providing:
 - Pre-commit hooks are configured and should be updated with `make reqs`
 
 ### Version Management
-- Bump patch version (bug fixes): `source ./activate.sh && make ver-bug`
-- Bump minor version (new features): `source ./activate.sh && make ver-feature`
-- Bump major version (breaking changes): `source ./activate.sh && make ver-release`
-- Script automatically updates version, creates git tag, and pushes to remote
+- Release the current commit as a patch version (bug fixes): `source ./activate.sh && make ver-bug`
+- Release the current commit as a minor version (new features): `source ./activate.sh && make ver-feature`
+- Release the current commit as a major version (breaking changes): `source ./activate.sh && make ver-release`
+- Preview the next version: `source ./activate.sh && make ver-bug DRY_RUN=1`
+- Show the current version: `source ./activate.sh && make version`
+
+**The Git tag `vX.Y.Z` is the version; no committed file holds it.** `make ver-*` tags the current
+pushed commit and pushes only the tag, so a release has no commit or test run of its own. The publish
+workflow looks up the CI run of that exact commit on the default branch, waits for it if needed, and
+publishes only if it passed. After a failed or cancelled run, rerun CI, then the failed publish job.
+Any other commit builds as `<last release>+g<hash>`, which PyPI refuses.
 
 ### Running the Tool
 - Basic usage: `source ./activate.sh && hrcomparison [folder]`

@@ -127,7 +127,9 @@ python-dateutil==2.9.0.post0
 python-discovery==1.6.0
     # via virtualenv
 pyyaml==6.0.3
-    # via pre-commit
+    # via
+    #   -r requirements.dev.in
+    #   pre-commit
 requests==2.34.2
     # via coveralls
 rich==15.0.0

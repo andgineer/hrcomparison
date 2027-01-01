@@ -7,17 +7,21 @@ reqs:
 	scripts/include_pyproject_requirements.py requirements.in
 	uv pip install -r requirements.dev.txt
 
-.HELP: ver-release  ## Bump major version
+.HELP: version  ## Show the current version
+version:
+	@python -c "from hrcomparison.__about__ import __version__; print(__version__)"
+
+.HELP: ver-release  ## Release the current commit as the next major version (DRY_RUN=1 only previews)
 ver-release:
-	./scripts/verup.sh release
+	python scripts/release.py release $(if $(DRY_RUN),--dry-run)
 
-.HELP: ver-feature  ## Bump minor version
+.HELP: ver-feature  ## Release the current commit as the next minor version (DRY_RUN=1 only previews)
 ver-feature:
-	./scripts/verup.sh feature
+	python scripts/release.py feature $(if $(DRY_RUN),--dry-run)
 
-.HELP: ver-bug  ## Bump patch version
+.HELP: ver-bug  ## Release the current commit as the next patch version (DRY_RUN=1 only previews)
 ver-bug:
-	./scripts/verup.sh bug
+	python scripts/release.py bug $(if $(DRY_RUN),--dry-run)
 
 .HELP: help  ## Display this message
 help:

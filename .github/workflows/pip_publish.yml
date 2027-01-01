@@ -1,62 +1,115 @@
-# This workflows will upload a Python Package when a version tag is pushed using build system from pyproject.toml
-# To publish new version use `scripts/verup.sh`
-# Put you pypi credentials (PYPI_USERNAME, PYPI_PASSWORD) into the github repository secrets
+# Publishes the tagged commit to PyPI if its tests passed. To push a tag use `make ver-release/ver-feature/ver-bug`.
+#
+# Put your PyPI credentials (PYPI_USERNAME, PYPI_PASSWORD) into the github repository secrets
 
 name: Upload Python Package
 
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    tags: ['v*.*.*']
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
+  checks:
+    name: Wait for CI to pass (runs no tests)
+    runs-on: ubuntu-latest
+    # Hosted jobs end after six hours; stop earlier and leave a clear timeout.
+    timeout-minutes: 300
+    permissions:
+      actions: read
+    steps:
+      - name: Ask GitHub for the CI result of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TEST_WORKFLOW: ci.yml
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          commit=${GITHUB_SHA:0:8}
+          missing=0
+          while true; do
+            found=$(gh run list --workflow "$TEST_WORKFLOW" --commit "$GITHUB_SHA" \
+              --branch "$BRANCH" --event push --limit 1 --json status,conclusion,url \
+              --jq '.[0] | if . == null then "missing"
+                elif .status == "completed" then "\(.conclusion) \(.url)"
+                else "running \(.url)" end') || found=unknown
+            read -r state url <<< "$found"
+            case "$state" in
+              success)
+                echo "CI passed for $commit: $url"
+                exit 0
+                ;;
+              running) echo "CI run for $commit is still running, checking again in 30 s: $url" ;;
+              unknown) echo "GitHub did not answer, checking again in 30 s" ;;
+              missing)
+                # A tag pushed right after its commit can arrive before GitHub lists the CI run.
+                missing=$((missing + 1))
+                echo "No CI run for $commit on $BRANCH yet, checking again in 30 s"
+                ;;
+              *) missing=10 ;;
+            esac
+            if [ "$missing" -ge 10 ]; then
+              echo "::error::Not published: the CI run for $commit on $BRANCH is $state." \
+                "Rerun CI, then rerun this job. $url"
+              exit 1
+            fi
+            sleep 30
+          done
+
   publish:
+    needs: checks
     env:
       PRIMARY_PYTHON_VERSION: '3.12'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          # The package version is read from the tag.
+          fetch-depth: 0
 
-    - name: Set version var
-      run: |
-        echo "RELEASE_VERSION=$(echo ${GITHUB_REF#refs/*/} | sed 's/^v//')" >> $GITHUB_ENV
-        echo $RELEASE_VERSION
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PRIMARY_PYTHON_VERSION }}
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ env.PRIMARY_PYTHON_VERSION  }}
+      - name: Install uv environment
+        uses: andgineer/uv-venv@v3
 
-    - name: Install uv environment
-      uses: andgineer/uv-venv@v3
-    - name: Install build dependencies
-      run: uv pip install build --python=${{ env.PRIMARY_PYTHON_VERSION }}
+      - name: Build package
+        run: uv build
 
-    - name: Build package
-      run: |
-        python -m build
+      - name: Require the tagged version in the built files
+        id: version
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          for file in dist/*; do
+            case "$file" in
+              *-"$version".tar.gz | *-"$version"-*.whl) echo "$file" ;;
+              *)
+                echo "::error::$file does not carry the tagged version $version"
+                exit 1
+                ;;
+            esac
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-    - name: Publish to PyPI
-      if: startsWith(github.ref, 'refs/tags/v')
-      uses: pypa/gh-action-pypi-publish@release/v1
-      with:
-        user: ${{ secrets.PYPI_USERNAME }}
-        password: ${{ secrets.PYPI_PASSWORD }}
-        packages-dir: dist
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          user: ${{ secrets.PYPI_USERNAME }}
+          password: ${{ secrets.PYPI_PASSWORD }}
+          packages-dir: dist
+          # A rerun after a partly failed upload sends only the missing files.
+          skip-existing: ${{ github.run_attempt > 1 }}
 
-    - name: Create Release
-      id: create_release
-      uses: actions/create-release@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        tag_name: ${{ env.RELEASE_VERSION }}
-        release_name: Release ${{ env.RELEASE_VERSION }}
-
-        body: https://pypi.org/project/hrcomparison/${{ env.RELEASE_VERSION }}/
-        draft: false
-        prerelease: false
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Release ${{ steps.version.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          body: https://pypi.org/project/hrcomparison/${{ steps.version.outputs.version }}/
