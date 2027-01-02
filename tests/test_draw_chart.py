@@ -354,3 +354,26 @@ def test_files_without_timed_points_are_skipped(draw, args, unusable):
     ax = draw({"bad.gpx": unusable, "april.tcx": _workout(START)}, *args)
 
     assert [line.get_label() for line in ax.lines] == ["april"]
+
+
+@pytest.mark.parametrize("args", [(), ("-a",)])
+def test_points_without_a_heart_rate_are_dropped(draw, args):
+    workout = _workout(START, (0, 20, 25, 30))
+    workout.hr_values = [0, 120, 0, 125]
+
+    (line,) = draw({"late_strap.fit": workout}, *args).lines
+
+    assert list(line.get_ydata()) == [120, 125]
+    first, second = _seconds(line)
+    assert second - first == pytest.approx(10, abs=0.01)
+    if args:
+        assert first == 0
+
+
+def test_files_without_any_heart_rate_are_skipped(draw):
+    no_hr = _workout(START)
+    no_hr.hr_values = [0, 0, 0]
+
+    ax = draw({"no_hr.gpx": no_hr, "good.tcx": _workout(START)})
+
+    assert [line.get_label() for line in ax.lines] == ["good"]

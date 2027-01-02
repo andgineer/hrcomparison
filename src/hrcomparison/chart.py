@@ -98,12 +98,14 @@ def compare_chart(folder: Path, prefix: str, output: str | None, align_start: bo
         if data is None:
             continue
 
-        # GPX allows points without a timestamp
+        # GPX allows points without a timestamp; GPX and FIT parsers report a missing HR as 0
         points = [
-            (t, hr) for t, hr in zip(data.time_values, data.hr_values, strict=True) if t is not None
+            (t, hr)
+            for t, hr in zip(data.time_values, data.hr_values, strict=True)
+            if t is not None and hr > 0
         ]
         if not points:
-            print(f"No data with timestamps in {filepath}")
+            print(f"No heart rate data with timestamps in {filepath}")
             continue
         times = [t for t, _ in points]
         hr_values = [hr for _, hr in points]
