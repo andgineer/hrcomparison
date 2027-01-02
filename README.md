@@ -7,7 +7,7 @@
 | src/hrcomparison/\_\_about\_\_.py    |       42 |        0 |    100% |           |
 | src/hrcomparison/activity\_parser.py |       13 |        0 |    100% |           |
 | src/hrcomparison/base.py             |       57 |        1 |     98% |        91 |
-| src/hrcomparison/chart.py            |       63 |        2 |     97% |   99, 138 |
+| src/hrcomparison/chart.py            |       63 |        2 |     97% |   99, 140 |
 | src/hrcomparison/fit.py              |       84 |        3 |     96% | 57-58, 93 |
 | src/hrcomparison/gpx.py              |       80 |        4 |     95% |56, 62, 80, 85 |
 | src/hrcomparison/tcx.py              |       66 |        2 |     97% |    44, 50 |
