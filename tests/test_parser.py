@@ -1,6 +1,8 @@
-from datetime import datetime
+import struct
+from datetime import datetime, timedelta
 
 import pytest
+from fitparse.records import Crc
 
 from hrcomparison.activity_parser import get_parser
 from hrcomparison.fit import FITParser
@@ -174,3 +176,66 @@ def test_gpx_parser_no_heartrate(tmp_path):
     assert parser.hr_max == 0
     assert parser.hr_min == 0
     assert parser.hr_avg == 0
+
+
+def test_tcx_parser_reads_every_track_of_a_lap(tmp_path):
+    def track(*points):
+        return (
+            "<Track>"
+            + "".join(
+                f"<Trackpoint><Time>2018-04-15T07:{minute:02}:00Z</Time>"
+                f"<HeartRateBpm><Value>{hr}</Value></HeartRateBpm></Trackpoint>"
+                for minute, hr in points
+            )
+            + "</Track>"
+        )
+
+    path = tmp_path / "paused.tcx"
+    path.write_text(
+        '<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">'
+        '<Activities><Activity Sport="Running">'
+        f"<Lap>{track((0, 120), (1, 125))}<Track/>{track((10, 130), (11, 135))}</Lap>"
+        "</Activity></Activities></TrainingCenterDatabase>"
+    )
+
+    parser = TCXParser(str(path))
+
+    assert parser.hr_values == [120, 125, 130, 135]
+    assert [t.minute for t in parser.time_values] == [0, 1, 10, 11]
+    assert parser.completed_at == "2018-04-15T07:11:00Z"
+
+
+def _fit_message(local_type, global_type, fields, rows):
+    definition = struct.pack("<BBBHB", 0x40 | local_type, 0, 0, global_type, len(fields))
+    definition += b"".join(
+        struct.pack("<BBB", number, struct.calcsize(code), base) for number, code, base in fields
+    )
+    layout = "<B" + "".join(code for _, code, _ in fields)
+    return definition + b"".join(struct.pack(layout, local_type, *row) for row in rows)
+
+
+def test_fit_parser_reads_binary_file(tmp_path):
+    start = datetime(2018, 4, 15, 7)
+    timestamp = int((start - datetime(1989, 12, 31)).total_seconds())
+    no_hr, no_distance = 0xFF, 0xFFFFFFFF
+    body = _fit_message(
+        0,
+        20,  # record
+        [(253, "I", 0x86), (3, "B", 0x02), (5, "I", 0x86)],
+        [
+            (timestamp, 140, 0),
+            (timestamp + 1, no_hr, no_distance),
+            (timestamp + 2, 142, 1000),
+        ],
+    ) + _fit_message(1, 18, [(5, "B", 0x00), (11, "H", 0x84)], [(1, 500)])  # session
+    header = struct.pack("<BBHI4s", 12, 0x10, 2100, len(body), b".FIT")
+    path = tmp_path / "real.fit"
+    path.write_bytes(header + body + struct.pack("<H", Crc.calculate(header + body)))
+
+    parser = FITParser(str(path))
+
+    assert parser.time_values == [start + timedelta(seconds=s) for s in range(3)]
+    assert parser.hr_values == [140, 0, 142]
+    assert parser.distance == 10
+    assert parser.calories == 500
+    assert parser.activity_type == "running"

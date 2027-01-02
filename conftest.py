@@ -101,10 +101,10 @@ def mock_fit_messages():
     from unittest.mock import MagicMock
 
     session_message = MagicMock()
-    session_message.get_value.side_effect = lambda field, default=None: {
+    session_message.get_value.side_effect = lambda field: {
         "sport": "running",
         "total_calories": 500,
-    }.get(field, default)
+    }.get(field)
 
     # Create message records with proper heart rate sequencing
     record_messages = []
@@ -120,8 +120,8 @@ def mock_fit_messages():
 
         # Create a closure to capture the current values
         def make_get_value(stored_values):
-            def get_value(field, default=None):
-                return stored_values.get(field, default)
+            def get_value(field):
+                return stored_values.get(field)
 
             return get_value
 

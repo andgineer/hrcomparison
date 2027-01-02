@@ -17,7 +17,7 @@ class TCXParser(ActivityParser):
         self._distance_values = []
 
         for lap in self.activity.Lap:
-            for point in lap.Track.Trackpoint:
+            for point in (p for t in lap.Track for p in getattr(t, "Trackpoint", [])):
                 if hasattr(point, "HeartRateBpm"):
                     distance = (
                         float(point.DistanceMeters) if hasattr(point, "DistanceMeters") else 0
@@ -55,7 +55,7 @@ class TCXParser(ActivityParser):
 
     @property
     def completed_at(self) -> datetime:
-        return self.activity.Lap[-1].Track.Trackpoint[-1].Time.pyval  # type: ignore
+        return self.activity.Lap[-1].Track[-1].Trackpoint[-1].Time.pyval  # type: ignore
 
     @property
     def distance(self) -> float:

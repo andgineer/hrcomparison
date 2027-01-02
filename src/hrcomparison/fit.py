@@ -27,7 +27,7 @@ class FITParser(ActivityParser):
                     self._activity_type = sport.lower()
 
             with contextlib.suppress(Exception):
-                self._calories = session.get_value("total_calories", 0)
+                self._calories = session.get_value("total_calories") or 0
 
         # Get time series data from record messages
         for record in self.fitfile.get_messages("record"):
@@ -36,11 +36,11 @@ class FITParser(ActivityParser):
                     self._time_values.append(time_value)
 
                     # Get heart rate
-                    hr = record.get_value("heart_rate", 0)
+                    hr = record.get_value("heart_rate") or 0
                     self._hr_values.append(hr)
 
                     # Get distance
-                    distance = record.get_value("distance", 0)
+                    distance = record.get_value("distance") or 0
                     self._distance_values.append(distance)
 
                     # Get first position
