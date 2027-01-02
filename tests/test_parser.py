@@ -8,6 +8,7 @@ from hrcomparison.activity_parser import get_parser
 from hrcomparison.fit import FITParser
 from hrcomparison.gpx import GPXParser
 from hrcomparison.tcx import TCXParser
+from tests.conftest import RESOURCES
 
 
 def test_tcx(tcx_file):
@@ -239,3 +240,20 @@ def test_fit_parser_reads_binary_file(tmp_path):
     assert parser.distance == 10
     assert parser.calories == 500
     assert parser.activity_type == "running"
+
+
+def test_tcx_recording_with_a_paused_lap_has_no_gap():
+    times = TCXParser(str(RESOURCES / "simultaneous/strap.tcx")).time_values
+
+    assert len(times) == 6776
+    assert max(b - a for a, b in zip(times, times[1:])) <= timedelta(seconds=3)
+
+
+@pytest.mark.parametrize(
+    "recording, with_hr", [("missing_hr/watch.tcx", 6057), ("simultaneous/watch.tcx", 5509)]
+)
+def test_tcx_recording_with_missing_heart_rates_has_no_zeros(recording, with_hr):
+    parser = TCXParser(str(RESOURCES / recording))
+
+    assert len(parser.hr_values) == len(parser.time_values) == with_hr
+    assert min(parser.hr_values) > 0

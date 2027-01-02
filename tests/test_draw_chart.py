@@ -16,6 +16,7 @@ from matplotlib.dates import date2num
 from matplotlib.figure import Figure
 
 from hrcomparison import chart
+from tests.conftest import RESOURCES
 
 
 @pytest.fixture
@@ -377,3 +378,19 @@ def test_files_without_any_heart_rate_are_skipped(draw):
     ax = draw({"no_hr.gpx": no_hr, "good.tcx": _workout(START)})
 
     assert [line.get_label() for line in ax.lines] == ["good"]
+
+
+@pytest.mark.parametrize("args", [(), ("-a",)], ids=["clock", "aligned"])
+def test_simultaneous_recordings_are_drawn_in_full(mocker, real_figures, args):
+    mocker.patch("hrcomparison.chart.plt.show")
+
+    result = CliRunner().invoke(chart.compare_chart, [str(RESOURCES / "simultaneous"), *args])
+
+    assert result.exit_code == 0, traceback.format_exception(*result.exc_info)
+    lines = {line.get_label(): line for line in plt.gcf().axes[0].lines}
+    assert {label: len(line.get_xdata()) for label, line in lines.items()} == {
+        "strap": 6776,
+        "watch": 5509,
+    }
+    starts_apart = _seconds(lines["strap"])[0] - _seconds(lines["watch"])[0]
+    assert starts_apart == pytest.approx(0 if args else 9, abs=0.01)
